@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TH-VPN CONFIG GENERATOR</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --bg: #0b0c10;
+            --card-bg: #1f2833;
+            --text: #ffffff;
+            --text-muted: #c5a059;
+            --primary: #45f3ff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            border: 1px solid #2f3e46;
+            text-align: center;
+        }
+        h2 {
+            margin-top: 0;
+            color: var(--primary);
+            font-size: 26px;
+            letter-spacing: 1px;
+        }
+        .desc {
+            font-size: 13px;
+            color: #8892b0;
+            margin-bottom: 25px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            background: #11141a;
+            border: 1px solid #455a64;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        /* ปรับแต่งปุ่มเลือกเครือข่าย */
+        .network-selector {
+            display: flex;
+            gap: 10px;
+        }
+        .net-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #455a64;
+            background: #11141a;
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .net-btn.active[data-net="AIS"] { border-color: #28a745; background: rgba(40, 167, 69, 0.2); }
+        .net-btn.active[data-net="TRUE"] { border-color: #dc3545; background: rgba(220, 53, 69, 0.2); }
+        .net-btn.active[data-net="DTAC"] { border-color: #007bff; background: rgba(0, 123, 255, 0.2); }
+
+        .btn-submit {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+        .btn-submit:active { transform: scale(0.98); }
+
+        /* ส่วนแสดงผลลัพธ์ */
+        .output-box {
+            margin-top: 25px;
+            background: #0f1115;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px dashed var(--primary);
+            display: none;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 15px;
+            background: #1a1d24;
+            border-radius: 5px;
+            padding: 3px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 8px;
+            background: none;
+            border: none;
+            color: #8892b0;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 5px;
+        }
+        .tab-btn.active {
+            background: var(--card-bg);
+            color: var(--primary);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        code {
+            display: block;
+            word-break: break-all;
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            text-align: left;
+            max-height: 120px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+        }
+        .btn-copy {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 0 auto;
+            width: 200px;
+            height: 200px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>THAI V2RAY PANEL</h2>
+    <div class="desc">เซิร์ฟเวอร์ประเทศไทย (TH) โฮสต์ระบบ: numbershop.com</div>
+
+    <div class="form-group">
+        <label>เลือกเครือข่าย (Network)</label>
+        <div class="network-selector">
+            <button class="net-btn active" data-net="AIS" onclick="selectNet('AIS')">AIS</button>
+            <button class="net-btn" data-net="TRUE" onclick="selectNet('TRUE')">TRUE</button>
+            <button class="net-btn" data-net="DTAC" onclick="selectNet('DTAC')">DTAC</button>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="username">ชื่อไฟล์ / ชื่อผู้ใช้</label>
+        <input type="text" id="username" placeholder="ภาษาอังกฤษหรือตัวเลข เช่น user01" maxlength="15">
+    </div>
+
+    <div class="form-group">
+        <label for="duration">จำนวนวันใช้งาน</label>
+        <select id="duration">
+            <option value="1">1 วัน</option>
+            <option value="3">3 วัน</option>
+            <option value="7">7 วัน</option>
+            <option value="15">15 วัน</option>
+            <option value="30">30 วัน</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="devices">จำนวนเครื่องที่ใช้ไฟล์เดียวกันได้</label>
+        <select id="devices">
+            <option value="1">1 เครื่อง</option>
+            <option value="2">2 เครื่อง</option>
+            <option value="3">3 เครื่อง</option>
+        </select>
+    </div>
+
+    <button class="btn-submit" onclick="buildV2ray()">⚡ สร้างไฟล์ & QR CODE ⚡</button>
+
+    <div class="output-box" id="outputBox">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('file-tab')">คัดลอกไฟล์ (TEXT)</button>
+            <button class="tab-btn" onclick="switchTab('qr-tab')">สแกนคิวอาร์ (QR CODE)</button>
+        </div>
+
+        <div id="file-tab" class="tab-content active">
+            <code id="v2rayCode"></code>
+            <button class="btn-copy" onclick="copyConfig()">📋 คัดลอกข้อความโค้ด</button>
+        </div>
+
+        <div id="qr-tab" class="tab-content">
+            <div id="qrcode"></div>
+            <p style="font-size: 12px; color: #8892b0; margin-top: 10px;">เปิดแอป V2Box แล้วกดสแกนคิวอาร์โค้ดนี้ได้ทันที</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let selectedNetwork = "AIS";
+    let qrcodeInstance = null;
+
+    function selectNet(net) {
+        selectedNetwork = net;
+        document.querySelectorAll('.net-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`.net-btn[data-net="${net}"]`).classList.add('active');
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach((btn, index) => {
+            btn.classList.toggle('active', (index === 0 && tabId === 'file-tab') || (index === 1 && tabId === 'qr-tab'));
+        });
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.toggle('active', content.id === tabId);
+        });
+    }
+
+    function buildV2ray() {
+        const username = document.getElementById('username').value.trim();
+        const duration = document.getElementById('duration').value;
+        const devices = document.getElementById('devices').value;
+        const bugHost = "numbershop.com"; // ล็อกค่าตามสั่ง
+
+        if (!username) {
+            alert('กรุณากรอกชื่อไฟล์หรือชื่อผู้ใช้ก่อนครับ');
+            return;
+        }
+
+        // สุ่ม UUID สำหรับใช้งานเชื่อมต่อ
+        const uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+            var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+        });
+
+        // ตั้งชื่อไฟล์ให้แสดง เครือข่าย-ชื่อ-จำนวนวัน-จำนวนเครื่อง
+        const configName = `TH-[${selectedNetwork}]-${username}-${duration}Days-[${devices}Device]`;
+
+        // สร้างโครงสร้างข้อความแบบ VMess JSON
+        const vmessJson = {
+            "v": "2",
+            "ps": configName,
+            "add": "th-premium.numbershop.com", 
+            "port": "443",
+            "id": uuid,
+            "aid": "0",
+            "scy": "auto",
+            "net": "ws",
+            "type": "none",
+            "host": bugHost,
+            "path": "/v2ray-free",
+            "tls": "tls",
+            "sni": bugHost
+        };
+
+        // แปลงไฟล์เป็นโค้ด Base64 สำหรับแอป V2Box / v2rayNG
+        const base64Config = btoa(unescape(encodeURIComponent(JSON.stringify(vmessJson))));
+        const finalString = "vmess://" + base64Config;
+
+        // แสดงผลในหน้าคัดลอกไฟล์
+        document.getElementById('v2rayCode').innerText = finalString;
+
+        // ล้าง QR Code อันเก่าแล้วสร้างอันใหม่
+        document.getElementById('qrcode').innerHTML = "";
+        qrcodeInstance = new QRCode(document.getElementById('qrcode'), {
+            text: finalString,
+            width: 200,
+            height: 200,
+            colorDark : "#000000",
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.L
+        });
+
+        // เปิดกล่องแสดงผลลัพธ์
+        document.getElementById('outputBox').style.display = 'block';
+        switchTab('file-tab'); // เริ่มต้นที่หน้าแท็บคัดลอกไฟล์
+    }
+
+    function copyConfig() {
+        const text = document.getElementById('v2rayCode').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            alert('คัดลอกไฟล์เน็ตเรียบร้อย! นำไปวางในแอปได้เลยครับ');
+        });
+    }
+</script>
+
+</body>
+</html>
